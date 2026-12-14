@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DApp Verifikasi Ijazah Digital - UPS Tegal</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.11.1/ethers.umd.min.js"></script>
+    <script src="config.js"></script>
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --primary-hover: #1e40af;
+            --success: #059669;
+            --success-hover: #047857;
+            --danger: #dc2626;
+            --danger-hover: #b91c1c;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --border: #cbd5e1;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: #1e293b;
+            margin: 0;
+            padding: 24px 16px;
+        }
+        .container {
+            max-width: 860px;
+            margin: auto;
+            background: var(--card);
+            padding: 28px;
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+        }
+        header {
+            text-align: center;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 16px;
+            margin-bottom: 20px;
+        }
+        header h1 {
+            margin: 0;
+            color: var(--primary);
+            font-size: 24px;
+        }
+        header p {
+            margin: 6px 0 0;
+            color: #64748b;
+            font-size: 14px;
+        }
+        .wallet-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            padding: 14px 18px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .wallet-info {
+            font-size: 14px;
+        }
+        .stats-badge {
+            background: #dbeafe;
+            color: #1e40af;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 10px;
+        }
+        .tab-btn {
+            background: #e2e8f0;
+            color: #334155;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .tab-btn.active {
+            background: var(--primary);
+            color: #ffffff;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .card {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 20px;
+            background: #fafafa;
+        }
+        .card h3 {
+            margin-top: 0;
+            color: var(--primary);
+            font-size: 18px;
+        }
+        .form-group {
+            margin-bottom: 14px;
+        }
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 5px;
+            font-size: 13px;
+            color: #334155;
+        }
+        input[type="text"], input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            box-sizing: border-box;
+            background: #fff;
+            font-size: 14px;
+        }
+        button.action-btn {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 11px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        button.action-btn:hover { background: var(--primary-hover); }
+        button.btn-success { background: var(--success); }
+        button.btn-success:hover { background: var(--success-hover); }
+        button.btn-danger { background: var(--danger); }
+        button.btn-danger:hover { background: var(--danger-hover); }
+        .status-log {
+            margin-top: 12px;
+            padding: 10px 12px;
+            border-radius: 6px;
+            background: #fef3c7;
+            color: #92400e;
+            font-size: 13px;
+            display: none;
+            word-break: break-all;
+        }
+        .result-box {
+            margin-top: 18px;
+            padding: 18px;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-left: 5px solid var(--primary);
+            border-radius: 6px;
+            display: none;
+        }
+        .result-box p {
+            margin: 8px 0;
+            font-size: 14px;
+        }
+        .badge-valid {
+            background: #d1fae5;
+            color: #065f46;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-weight: 700;
+            font-size: 12px;
+        }
+        .badge-invalid {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-weight: 700;
+            font-size: 12px;
+        }
+        code {
+            background: #f1f5f9;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Sistem Verifikasi Ijazah Digital (Web3 DApp)</h1>
+        <p>Program Studi S1 Sistem Informasi &bull; Universitas Pancasakti Tegal</p>
+    </header>
+
+    <div class="wallet-bar">
+        <div class="wallet-info">
+            <strong>Wallet MetaMask:</strong> <span id="walletAddress">Belum Terhubung</span>
+            <span class="stats-badge">Total Ijazah Terbit: <span id="totalIjazah">0</span></span>
+        </div>
+        <button class="action-btn" id="connectBtn" onclick="connectWallet()">Connect MetaMask</button>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('tabVerifikasi', this)">1. Verifikasi Ijazah (Publik)</button>
+        <button class="tab-btn" onclick="switchTab('tabTerbitkan', this)">2. Terbitkan Ijazah (Admin)</button>
+        <button class="tab-btn" onclick="switchTab('tabCabut', this)">3. Cabut Ijazah (Admin)</button>
+    </div>
+
+    <!-- TAB 1: VERIFIKASI PUBLIK (READ) -->
+    <div id="tabVerifikasi" class="tab-content active">
+        <div class="card">
+            <h3>Cek Keaslian Ijazah Mahasiswa</h3>
+            <div class="form-group">
+                <label for="cariNoIjazah">Nomor Seri Ijazah</label>
+                <input type="text" id="cariNoIjazah" placeholder="Masukkan nomor seri ijazah (Contoh: UPS/FTIK/2026/001)">
+            </div>
+            <button class="action-btn btn-success" onclick="verifikasiIjazah()">Verifikasi ke Blockchain</button>
+
+            <div id="hasilVerifikasi" class="result-box">
+                <p><strong>Status Keabsahan:</strong> <span id="resStatus"></span></p>
+                <p><strong>Nama Mahasiswa:</strong> <span id="resNama"></span></p>
+                <p><strong>NIM:</strong> <span id="resNim"></span></p>
+                <p><strong>Program Studi:</strong> <span id="resProdi"></span></p>
+                <p><strong>Waktu Pencatatan Block:</strong> <span id="resTanggal"></span></p>
+                <p><strong>Content Identifier (IPFS CID):</strong> <code id="resCid"></code></p>
+                <p style="margin-top: 12px;">
+                    <a id="resLinkIpfs" href="#" target="_blank" rel="noopener noreferrer" style="color: #1d4ed8; font-weight: 600;">
+                        Buka Dokumen Scan Ijazah Asli di IPFS Gateway &rarr;
+                    </a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: PENERBITAN IJAZAH (WRITE + IPFS) -->
+    <div id="tabTerbitkan" class="tab-content">
+        <div class="card">
+            <h3>Penerbitan Ijazah Baru (Khusus Wallet Admin Kampus)</h3>
+            <div class="form-group">
+                <label for="noIjazah">Nomor Seri Ijazah</label>
+                <input type="text" id="noIjazah" placeholder="Contoh: UPS/FTIK/2026/001">
+            </div>
+            <div class="form-group">
+                <label for="namaMhs">Nama Lengkap Mahasiswa</label>
+                <input type="text" id="namaMhs" placeholder="Contoh: Budi Santoso">
+            </div>
+            <div class="form-group">
+                <label for="nimMhs">Nomor Induk Mahasiswa (NIM)</label>
+                <input type="text" id="nimMhs" placeholder="Contoh: 6422600012">
+            </div>
+            <div class="form-group">
+                <label for="prodiMhs">Program Studi</label>
+                <input type="text" id="prodiMhs" value="S1 Sistem Informasi">
+            </div>
+            <div class="form-group">
+                <label for="fileIjazah">Berkas Scan Ijazah (PDF / PNG / JPG)</label>
+                <input type="file" id="fileIjazah" accept=".pdf,.png,.jpg,.jpeg">
+            </div>
+            <button class="action-btn" onclick="prosesTerbitkanIjazah()">Upload ke IPFS & Simpan ke Blockchain</button>
+            <div id="statusLogTerbit" class="status-log"></div>
+        </div>
+    </div>
+
+    <!-- TAB 3: PENCABUTAN IJAZAH (WRITE) -->
+    <div id="tabCabut" class="tab-content">
+        <div class="card">
+            <h3>Pencabutan Status Keabsahan Ijazah (Khusus Admin)</h3>
+            <div class="form-group">
+                <label for="cabutNoIjazah">Nomor Seri Ijazah yang Akan Dicabut</label>
+                <input type="text" id="cabutNoIjazah" placeholder="Contoh: UPS/FTIK/2026/001">
+            </div>
+            <button class="action-btn btn-danger" onclick="prosesCabutIjazah()">Cabut Keabsahan Ijazah</button>
+            <div id="statusLogCabut" class="status-log"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const CONTRACT_ABI = [
+        "function terbitkanIjazah(string _nomorIjazah, string _namaMahasiswa, string _nim, string _programStudi, string _ipfsCID) public",
+        "function cabutIjazah(string _nomorIjazah) public",
+        "function cekIjazah(string _nomorIjazah) public view returns (string namaMahasiswa, string nim, string programStudi, string ipfsCID, uint256 tanggalTerbit, bool isValid)",
+        "function getTotalIjazah() public view returns (uint256)",
+        "function adminKampus() public view returns (address)"
+    ];
+
+    let provider, signer, contract;
+
+    function switchTab(tabId, btnElement) {
+        document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+        document.querySelectorAll(".tab-btn").forEach(btn => btn.classList.remove("active"));
+        document.getElementById(tabId).classList.add("active");
+        btnElement.classList.add("active");
+    }
+
+    function showLog(elementId, message) {
+        const el = document.getElementById(elementId);
+        el.style.display = "block";
+        el.innerText = message;
+    }
+
+    async function connectWallet() {
+        if (typeof window.ethereum === "undefined") {
+            alert("MetaMask tidak terdeteksi! Silakan pasang ekstensi MetaMask di browser Anda.");
+            return;
+        }
+        try {
+            provider = new ethers.BrowserProvider(window.ethereum);
+            await provider.send("eth_requestAccounts", []);
+            signer = await provider.getSigner();
+            const address = await signer.getAddress();
+
+            document.getElementById("walletAddress").innerText = address.slice(0, 6) + "..." + address.slice(-4);
+            document.getElementById("connectBtn").innerText = "Terhubung";
+
+            contract = new ethers.Contract(APP_CONFIG.CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+            await muatTotalIjazah();
+        } catch (error) {
+            alert("Gagal menghubungkan MetaMask: " + (error.reason || error.message));
+        }
+    }
+
+    async function muatTotalIjazah() {
+        try {
+            const activeProvider = provider || new ethers.BrowserProvider(window.ethereum);
+            const readContract = new ethers.Contract(APP_CONFIG.CONTRACT_ADDRESS, CONTRACT_ABI, activeProvider);
+            const total = await readContract.getTotalIjazah();
+            document.getElementById("totalIjazah").innerText = total.toString();
+        } catch (err) {
+            console.warn("Belum dapat membaca total ijazah (pastikan Contract Address sudah diisi).");
+        }
+    }
+
+    async function uploadKePinata(file) {
+        const formData = new FormData();
+        formData.append("file", file);
+
+        const response = await fetch("https://api.pinata.cloud/pinning/pinFileToIPFS", {
+            method: "POST",
+            headers: {
+                Authorization: `Bearer ${APP_CONFIG.PINATA_JWT}`
+            },
+            body: formData
+        });
+
+        if (!response.ok) {
+            throw new Error("Gagal mengunggah berkas ke Pinata IPFS. Periksa PINATA_JWT di config.js.");
+        }
+        const result = await response.json();
+        return result.IpfsHash;
+    }
+
+    async function prosesTerbitkanIjazah() {
+        if (!contract) {
+            alert("Silakan hubungkan wallet MetaMask terlebih dahulu!");
+            return;
+        }
+
+        const noIjazah = document.getElementById("noIjazah").value.trim();
+        const nama = document.getElementById("namaMhs").value.trim();
+        const nim = document.getElementById("nimMhs").value.trim();
+        const prodi = document.getElementById("prodiMhs").value.trim();
+        const fileInput = document.getElementById("fileIjazah").files[0];
+
+        if (!noIjazah || !nama || !nim || !prodi || !fileInput) {
+            alert("Harap lengkapi seluruh kolom input dan pilih file ijazah!");
+            return;
+        }
+
+        try {
+            showLog("statusLogTerbit", "Tahap 1/2: Mengunggah berkas ijazah ke IPFS Pinata...");
+            const ipfsCID = await uploadKePinata(fileInput);
+
+            showLog("statusLogTerbit", `Tahap 2/2: CID diperoleh (${ipfsCID}). Konfirmasi transaksi di pop-up MetaMask...`);
+            const tx = await contract.terbitkanIjazah(noIjazah, nama, nim, prodi, ipfsCID);
+
+            showLog("statusLogTerbit", "Menunggu konfirmasi blok di jaringan Sepolia Testnet...");
+            await tx.wait();
+
+            showLog("statusLogTerbit", `Berhasil! Ijazah tersimpan permanen di Blockchain. Tx Hash: ${tx.hash}`);
+            await muatTotalIjazah();
+        } catch (error) {
+            showLog("statusLogTerbit", "Transaksi gagal: " + (error.reason || error.message));
+        }
+    }
+
+    async function prosesCabutIjazah() {
+        if (!contract) {
+            alert("Silakan hubungkan wallet MetaMask terlebih dahulu!");
+            return;
+        }
+
+        const noIjazah = document.getElementById("cabutNoIjazah").value.trim();
+        if (!noIjazah) {
+            alert("Masukkan nomor seri ijazah yang akan dicabut!");
+            return;
+        }
+
+        try {
+            showLog("statusLogCabut", "Mengirim transaksi pencabutan ke MetaMask...");
+            const tx = await contract.cabutIjazah(noIjazah);
+
+            showLog("statusLogCabut", "Menunggu konfirmasi blok di Sepolia Testnet...");
+            await tx.wait();
+
+            showLog("statusLogCabut", `Ijazah ${noIjazah} berhasil dicabut! Tx Hash: ${tx.hash}`);
+        } catch (error) {
+            showLog("statusLogCabut", "Pencabutan gagal: " + (error.reason || error.message));
+        }
+    }
+
+    async function verifikasiIjazah() {
+        const nomorCari = document.getElementById("cariNoIjazah").value.trim();
+        if (!nomorCari) {
+            alert("Masukkan nomor seri ijazah yang ingin diverifikasi!");
+            return;
+        }
+
+        try {
+            const activeProvider = provider || new ethers.BrowserProvider(window.ethereum);
+            const readContract = new ethers.Contract(APP_CONFIG.CONTRACT_ADDRESS, CONTRACT_ABI, activeProvider);
+            const data = await readContract.cekIjazah(nomorCari);
+
+            document.getElementById("hasilVerifikasi").style.display = "block";
+            document.getElementById("resNama").innerText = data[0];
+            document.getElementById("resNim").innerText = data[1];
+            document.getElementById("resProdi").innerText = data[2];
+            document.getElementById("resCid").innerText = data[3];
+
+            const date = new Date(Number(data[4]) * 1000);
+            document.getElementById("resTanggal").innerText = date.toLocaleString("id-ID");
+
+            const isValid = data[5];
+            const statusEl = document.getElementById("resStatus");
+            if (isValid) {
+                statusEl.innerHTML = '<span class="badge-valid">SAH / TERVERIFIKASI</span>';
+            } else {
+                statusEl.innerHTML = '<span class="badge-invalid">DICABUT / TIDAK BERLAKU</span>';
+            }
+
+            document.getElementById("resLinkIpfs").href = `https://gateway.pinata.cloud/ipfs/${data[3]}`;
+        } catch (error) {
+            document.getElementById("hasilVerifikasi").style.display = "none";
+            alert("Data tidak ditemukan atau terjadi kesalahan: " + (error.reason || error.message));
+        }
+    }
+</script>
+
+</body>
+</html>
